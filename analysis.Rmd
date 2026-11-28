@@ -17,10 +17,10 @@ library(tidyverse)
 heli <- read_csv("helicopter_data.csv")
 heli <- heli |>
   mutate(
-    A = 2 * A_rotor_length - 1,
-    B = 2 * B_leg_length   - 1,
-    C = 2 * C_leg_width    - 1,
-    D = 2 * D_paper_clip   - 1
+    A = A_rotor_length,
+    B = B_leg_length,
+    C = C_leg_width,
+    D = D_paper_clip
   )
 
 ```
@@ -54,7 +54,7 @@ The half fraction we flew is $\{(1), ab, ac, ad, bc, bd, cd, abcd\}$, which has 
 2. **The model contains main effects only.** Two-factor interactions are aliased with each other (AB = CD, AC = BD, AD = BC), so we cannot estimate them individually. We drop them from the model for Question 1. If a two-factor interaction were large, it would **not** bias the main effects (that is the benefit of resolution IV), but it would inflate the residual variance, making our intervals conservative.
 3. **Paper clip $\times$ leg length (BD) is negligible.** This is the assumption we make for Question 2, since BD is aliased with rotor length $\times$ leg width (AC).
 4. **Flights are independent with constant variance, and errors are roughly normal.** The 95% CIs below treat all 32 flights as independent observations. 
-5. **Randomization.** Flight order was randomized, so that drift is not confounded with the factors.
+5. **No drift over the session.** Helicopters were flown in order from 1 to 8 (run order was **not** randomized), so a helicopter's position in the session is determined by its factor settings. We assume flight times did not trend over the session; if they did, the drift would be confounded with the factor effects (most of all the paper clip and leg width). Flying each helicopter's 4 drops in a row does not cause this problem, because every helicopter has one first, second, third and fourth drop.
 
 Each design point is realized by one helicopter that was flown 4 times. The 4 flights per run measure flight-to-flight variability but not helicopter-to-helicopter (build-to-build) variability. Build quality is therefore confounded with the factor settings, and the CIs below are probably somewhat too narrow. We interpret them as a guide, not as exact error rates.
 
@@ -82,15 +82,15 @@ Within-run variability is similar across runs (SD roughly 0.15-0.4 s), and no fl
 ```{r}
 fit <- lm(time_s ~ A + B + C + D, data = heli)
 
-# With +/-1 coding, the factorial effect is 2 * coefficient
+# With 0/1 coding, the factorial effect is the coefficient
 effects_tbl <- function(fit) {
   ci <- confint(fit)
   coefs <- coef(fit)
   tibble(
     term = names(coefs),
-    effect = 2 * coefs,
-    lower  = 2 * ci[, 1],
-    upper  = 2 * ci[, 2],
+    effect = coefs,
+    lower  = ci[, 1],
+    upper  = ci[, 2],
     p_value = summary(fit)$coefficients[, 4]
   ) |>
     filter(term != "(Intercept)") |>
@@ -113,6 +113,22 @@ effects_all |>
        y = NULL, title = "Main effects with 95% confidence intervals")
 ```
 
+### Drop number (flight) as a block
+
+Average flight time rose over the four drops of a helicopter, so we add drop number as a block factor. Because drop number is balanced across treatment combinations, the effect estimates do not change, but the residual SD falls and the intervals narrow.
+
+```{r}
+heli |> group_by(flight) |> summarise(mean_time = round(mean(time_s), 2))
+
+fit_blk <- lm(time_s ~ A + B + C + D + factor(flight), data = heli)
+effects_tbl(fit_blk) |> filter(term %in% c("A", "B", "C", "D"))
+
+c(sigma_main = summary(fit)$sigma, sigma_blocked = summary(fit_blk)$sigma)
+anova(fit, fit_blk)  # F-test for drop number
+```
+
+With drop number in the model, the residual SD drops from about 0.29 s to 0.25 s, and the intervals for leg length (B) and leg width (C) both exclude 0, while those for rotor length and paper clip still include 0.
+
 ## Model Diagnostics
 
 ```{r}
@@ -121,10 +137,10 @@ plot(fit, which = 1:2)
 ```
 
 ```{r}
-fit_means <- lm(mean_time ~ I(2 * A_rotor_length - 1) + I(2 * B_leg_length - 1) +
-                  I(2 * C_leg_width - 1) + I(2 * D_paper_clip - 1),
+fit_means <- lm(mean_time ~ A_rotor_length + B_leg_length +
+                  C_leg_width + D_paper_clip,
                 data = run_summary)
-round(2 * cbind(coef(fit_means), confint(fit_means))[-1, ], 3)
+round(cbind(coef(fit_means), confint(fit_means))[-1, ], 3)
 ```
 
 ## Question 1
@@ -146,16 +162,16 @@ All of this rests on the assumptions above: in particular, that three-factor int
 
 ## Question 2
 
-In our half fraction ($I = ABCD$), A x C is aliased with B x D (leg length x paper clip). So the estimated "A x C" contrast is really A x C + B x D. We can only attribute it to rotor length x leg width if we assume paper clip x leg length (B x D) is negligibl*. We justify this because the paper clip and leg length act on different parts of the helicopter, and there is no physical reason to expect the benefit of one to depend strongly on the other. If this assumption is wrong, the estimate below would be a mix of the two interactions.
+In our half fraction ($I = ABCD$), A x C is aliased with B x D (leg length x paper clip). So the estimated "A x C" contrast is really A x C + B x D. We can only attribute it to rotor length x leg width if we assume paper clip x leg length (B x D) is **negligible**. We justify this because the paper clip and leg length act on different parts of the helicopter, and there is no physical reason to expect the benefit of one to depend strongly on the other. If this assumption is wrong, the estimate below would be a mix of the two interactions.
 
 ```{r}
 fit_int <- lm(time_s ~ A + B + C + D + A:C, data = heli)
 
 ci_int <- confint(fit_int)["A:C", ]
 tibble(
-  effect = 2 * coef(fit_int)["A:C"],
-  lower  = 2 * ci_int[1],
-  upper  = 2 * ci_int[2],
+  effect = coef(fit_int)["A:C"],
+  lower  = ci_int[1],
+  upper  = ci_int[2],
   p_value = summary(fit_int)$coefficients["A:C", 4]
 ) |> mutate(across(everything(), \(x) round(x, 3)))
 ```
@@ -169,7 +185,7 @@ heli |>
   mutate(effect_of_rotor = rotor_1 - rotor_0)
 ```
 
-The estimated interaction is -0.12 s (95% CI: -0.32 to 0.09; p = 0.25). Put another way, going from short to long rotors changes flight time by about +0.04 s when legs are narrow but about -0.19 s when legs are wide, so the rotor effect has a different sign at the two leg widths. However, the confidence interval comfortably includes 0, so there is no clear statistical evidence that the effect of rotor length differs by leg widt*. The pattern is suggestive (longer rotors may be slightly worse with wide legs), but with only 8 runs we cannot distinguish it from noise.
+With 0/1 coding, the coefficient on A:C is the difference between the effect of rotor length at wide legs and its effect at narrow legs. The estimated interaction is -0.24 s (95% CI: -0.65 to 0.17; p = 0.25). Equivalently, going from short to long rotors changes flight time by about +0.04 s when legs are narrow but about -0.19 s when legs are wide, so the rotor effect has a different sign at the two leg widths. However, the confidence interval comfortably includes 0, so there is no clear statistical evidence that the effect of rotor length differs by leg width**. The pattern is suggestive (longer rotors may be slightly worse with wide legs), but with only 8 runs we cannot distinguish it from noise.
 
 ## Question 3
 
@@ -179,8 +195,8 @@ We compare the 8 flown combinations using both the observed run means and the fi
 
 ```{r}
 X_new <- run_summary |>
-  mutate(A = 2 * A_rotor_length - 1, B = 2 * B_leg_length - 1,
-         C = 2 * C_leg_width - 1,    D = 2 * D_paper_clip - 1)
+  mutate(A = A_rotor_length, B = B_leg_length,
+         C = C_leg_width,    D = D_paper_clip)
 
 pred <- predict(fit, newdata = X_new, interval = "confidence")
 
@@ -202,7 +218,7 @@ run_summary |>
        title = "Observed mean flight time for the 8 combinations flown")
 ```
 
-**Recommendation:** Use short rotors, long legs, wide legs and no paper clip on the leg (A low, B high, C high, D low; run 5, i.e. $bc$). This is the combination with the highest fitted value under the main-effects model: about 1.88 s (95% CI 1.65 to 2.11. It also matches the Question 1 results, since it sets the two factors that seemed important (leg length and leg width) to their high settings and the two apparently unimportant factors to their lower-effect settings. Its observed mean was 1.78 s.
+**Recommendation:** Use short rotors, long legs, wide legs and no paper clip on the leg (A low, B high, C high, D low; run 5, i.e. $bc$). This is the combination with the highest fitted value under the main-effects model: about 1.88 s (95% CI 1.65 to 2.11)**. It also matches the Question 1 results, since it sets the two factors that seemed important (leg length and leg width) to their high settings and the two apparently unimportant factors to their lower-effect settings. Its observed mean was 1.78 s.
 
 - Differences among the top runs (about 0.05 to 0.1 s) are much smaller than the flight-to-flight SD (about 0.29 s), and the confidence intervals for the best four combinations overlap heavily, so we cannot claim that the recommended combination is definitely the best of the 8.
 - Because each design point is one helicopter, build-to-build variation is mixed in with the factor effects, and the intervals above are probably too narrow.
