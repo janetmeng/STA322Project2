@@ -149,7 +149,7 @@ We code each factor as $0$ at its low setting and $1$ at its high setting. A tre
 
 The full $2^4$ factorial has 16 treatment combinations. We ran a half replicate, a $2^{4-1}$ fractional factorial design with 8 treatment combinations.
 
-The defining relation is $I = ABCD$ (equivalently, $D = ABC$). The defining contrast is the highest-order interaction, ABCD, which cannot be estimated and is treated as zero. In a full $2^4$ factorial, the four-way interaction would be estimated by
+The defining relation is $I = ABCD$. The defining contrast is the highest-order interaction, ABCD, which cannot be estimated and is treated as zero. In a full $2^4$ factorial, the four-way interaction would be estimated by
 $$
 \begin{aligned}
 \hat\beta_{ABCD} = {} & \bar y_{abcd} + \bar y_{ab} + \bar y_{ac} + \bar y_{ad} + \bar y_{bc} + \bar y_{bd} + \bar y_{cd} + \bar y_{(1)} \\
