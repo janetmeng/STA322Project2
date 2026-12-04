@@ -360,13 +360,14 @@ We based our recommendation on the fitted values rather than the observed means.
 
 ## Conclusion
 
-We ran a half replicate of the $2^4$ factorial design, with 8 helicopters dropped 4 times each, to study which design factors make a paper helicopter fly longer. Our answers to the three questions are:
+To identify the design factors that affect the flight time of a paper helicopter, we conducted a half replicate of the $2^4$ factorial design. Eight helicopters were constructed, and each was dropped four times. 
 
 1. **Most important factors.** Leg length and leg width. Making the legs longer (7.5 cm to 12.0 cm) is estimated to increase flight time by `r f2(eff(effects_all, "B", "effect"))` s (95% CI: `r ci2(eff(effects_all, "B", "lower"), eff(effects_all, "B", "upper"))`), and making them wider (3.2 cm to 5.0 cm) is estimated to increase it by `r f2(eff(effects_all, "C", "effect"))` s (95% CI: `r ci2(eff(effects_all, "C", "lower"), eff(effects_all, "C", "upper"))`). The evidence is borderline: one interval just excludes 0 and the other just includes it. Rotor length (`r sprintf("%+.2f", eff(effects_all, "A", "effect"))` s) and the paper clip (`r sprintf("%+.2f", eff(effects_all, "D", "effect"))` s) show little evidence of an effect.
 2. **Rotor length by leg width.** We find no clear evidence that the effect of rotor length depends on leg width (estimated interaction `r f2(int_eff$effect)` s, 95% CI: `r ci2(int_eff$lower, int_eff$upper)`). This conclusion assumes that leg length $\times$ paper clip, which is aliased with this interaction, is negligible.
-3. **Recommendation.** Among the combinations we flew, we recommend short rotors, long and wide legs, and no paper clip ($bc$), with a fitted flight time of about `r f2(best$fit)` s (95% CI: `r ci2(best$lwr, best$upr)`). Because the top few combinations are within noise of each other, this is the best-supported choice rather than a proven best.
+3. **Recommendation.** Among the combinations we flew, we recommend short rotors, long and wide legs, and no paper clip ($bc$), with a fitted flight time of about `r f2(best$fit)` s (95% CI: `r ci2(best$lwr, best$upr)`). However, since the top-performing combinations differ by less than the flight-to-flight variability, this recommendation reflects the best-supported choice rather than a proven optimal design.
 
-These results are suggestive rather than conclusive. The effects we found are borderline, each helicopter was built only once, and the run order was not randomized, so build quality and any drift over the session are mixed in with the factor effects. The conclusions also depend on the aliased three-way interactions (and, for Question 2, leg length $\times$ paper clip) being negligible.
+
+These results point in a clear direction but should not be taken as conclusive. The effects we found are borderline, each helicopter was built only once, and the run order was not randomized, so build quality and any drift over the session are mixed in with the factor effects. The conclusions also depend on the aliased three-way interactions (and, for Question 2, leg length $\times$ paper clip two-way interaction) being negligible.
 
 With more time, we would randomize the order of all flights, build two copies of each helicopter to capture build-to-build variability, and fly the other half replicate. Together the two halves form the full $2^4$ factorial, which would separate the aliased two-way interactions, including AC from BD, and let us test our recommendation against the combinations we did not fly.
 
