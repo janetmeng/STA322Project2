@@ -113,8 +113,8 @@ q3_tbl <- run_summary |>
 best <- q3_tbl[1, ]
 
 # helpers for inline numbers
-f2 <- function(x) sprintf("%.2f", x)
-ci2 <- function(lo, hi) sprintf("%.2f to %.2f", lo, hi)
+f2 <- function(x) sprintf("%.2f", ifelse(abs(x) < 0.005, 0, x))
+ci2 <- function(lo, hi) paste(f2(lo), "to", f2(hi))
 eff <- function(tbl, t, col) tbl[[col]][tbl$term == t]
 ```
 
@@ -182,7 +182,7 @@ We flew the helicopters in unit order, from Helicopter 1 to Helicopter 8, and dr
 
 ## Rationale for Our Design Choices
 
-The most time-consuming part of the experiment was building helicopters, not flying them. A half replicate halves the number of helicopters to build while still estimating all four main effects, which are the focus of Questions 1 and 3. The cost is aliasing, and we chose the half replicate to keep that cost as small as possible.
+The most time-consuming part of the experiment was building helicopters. Time spent flying them was much less time-consuming. A half replicate halves the number of helicopters to build while still estimating all four main effects, which are the focus of Questions 1 and 3. The cost is aliasing, and we chose the half replicate to keep that cost as small as possible.
 
 - **Every main effect uses all 32 flights.** In our half replicate, each factor is at its high setting in 4 of the 8 combinations and at its low setting in the other 4, maximizing the amount of information/data for each of the factors. 
 - **Main effects are aliased with three-way interactions.** We presume the three-way interactions are negligible, so we can attribute each contrast to the main effect. 
@@ -199,8 +199,8 @@ We considered building two copies of each helicopter instead of dropping one cop
 
 We recorded the unit number, the four factor settings, the flight number (1–4), and the flight time for each drop. The final data set has `r nrow(heli)` flights, 4 for each of the `r n_distinct(heli$unit)` helicopters, with no missing values.
 
-- **Re-drops.** A few drops were clearly faulty, for example when the helicopter hit a wall or furniture before landing or did not start spinning after release. We re-dropped the helicopter in these cases and recorded only the valid flight, so each helicopter still has exactly 4 recorded flights. Re-dropping only for faults like these keeps the recorded times from being selected on the outcome.
-- **Wear.** Because each helicopter was dropped repeatedly, the rotors became slightly bent or creased, and the paper clips could shift on the leg. We re-straightened the rotors and re-seated the paper clips between drops when needed, but some wear remains. Since each helicopter's four drops were flown in a row, any effect of wear shows up as a trend across flight number, which is balanced across treatment combinations (see the Question 1 robustness checks).
+- **Re-drops.** A few drops were clearly faulty, for example when the helicopter hit a couch before landing. We re-dropped the helicopter in these cases and recorded only the valid flight, so each helicopter still has exactly 4 recorded flights. We only re-dropped for these obvious problems, never because a time looked too short or too long
+- **Wear.** Because each helicopter was dropped repeatedly, the rotors became slightly bent or creased, and the paper clips sometimes shifted on the leg. We re-straightened the rotors and re-seated the paper clips between drops when needed, but some wear inevitably remained Since each helicopter's four drops were flown in a row, any effect of wear shows up as a trend across flight number, and does not favor any factor setting (see the robustness checks for Question 1).
 
 ## Results and Analysis
 
@@ -209,7 +209,7 @@ We recorded the unit number, the four factor settings, the flight number (1–4)
 Our analysis relies on the following assumptions:
 
 1. **Three-way interactions are negligible.** Each main-effect contrast estimates the main effect plus a three-way interaction. We attribute the whole contrast to the main effect.
-2. **The model for Question 1 contains main effects only.** Two-way interactions are aliased in pairs and cannot be estimated individually, so we leave them out. Because main effects are aliased only with three-way interactions, a large two-way interaction would not bias the main-effect estimates, but it would inflate the residual variance and make our intervals wider (conservative).
+2. **The model for Question 1 includes only main effects.** In our design, two-way interactions are aliased in pairs and cannot be estimated individually, so we leave them out of this model (for Question 2 we add back only the AC term). Because main effects are aliased only with three-way interactions, a large two-way interaction would not bias the main-effect estimates. However, if a two-way interaction were large, it would add extra noise, which would make our confidence intervals wider than they need to be.
 3. **Leg length $\times$ paper clip (BD) is negligible.** This is needed for Question 2 because BD is aliased with AC. 
 4. **Flights are independent with constant variance and approximately normal errors.** The intervals treat all 32 flights as independent. Each design point is a single helicopter, so this captures flight-to-flight but not build-to-build variability.
 5. **No drift over the session.** Because run order was not randomized, we assume flight times did not trend over the session from Helicopter 1 to Helicopter 8.
@@ -237,7 +237,7 @@ heli |>
 
 We fit the main-effects model
 $$y_{ij} = \beta_0 + \beta_A A_i + \beta_B B_i + \beta_C C_i + \beta_D D_i + \varepsilon_{ij}$$
-by least squares, where $y_{ij}$ is the $j$-th flight of helicopter $i$. With $0/1$ coding, the factorial effect of a factor (the average change in flight time when it moves from its low to its high setting, averaged over the other factors) is its coefficient. The design is balanced (each factor is at its high setting in exactly half the flights at each setting of every other factor), so each estimate is the same whether or not the other factors are in the model.
+using least squares, where $y_{ij}$ is the $j$-th flight of helicopter $i$. With $0/1$ coding, each coefficient is that factor's effect: the average change in flight time when it moves from its low to its high setting. The design is balanced - each factor is at its high setting in exactly half the flights at each setting of every other factor). Because of this, each factor's estimated effect is the same whether or not the other factors are in the model.
 
 ```{r}
 #| label: tbl-effects
