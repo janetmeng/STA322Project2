@@ -1,6 +1,6 @@
 ---
 title: "Analysis"
-author: "Amy Duan"
+author: "Amy Duan and Janet Meng"
 date: "2026-11-21"
 output:
   pdf_document: default
